@@ -1,0 +1,127 @@
+@import "../../../normalize/normalize.css";
+
+.workspace-item-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.workspace-detail-item {
+    padding: 16px 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 70px; 
+    background: #2c2f34;
+    border: 1px solid transparent;
+    position: relative;
+}
+
+.workspace-detail-item:hover {
+    background-color: #36393f;
+    border-color: #40474d;
+}
+
+.workspace-detail-item.active {
+    background-color: #1264a3;
+    border-color: #1264a3;
+}
+
+.workspace-detail-item.active .workspace-detail-name {
+    color: white;
+}
+
+.workspace-detail-item.active .workspace-detail-description {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.workspace-detail-icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #1264a3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 18px;
+}
+
+.workspace-detail-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.workspace-detail-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.workspace-detail-description {
+    font-size: 12px;
+    color: #9ca1a6;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.workspace-detail-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #9ca1a6;
+}
+
+.workspace-detail-time {
+    font-size: 10px;
+}
+
+.workspace-detail-messages {
+    font-size: 10px;
+}
+
+.workspace-detail-delete-btn {
+    opacity: 0.5;
+    transition: all 0.2s ease;
+    background: transparent;
+    border: none;
+    color: #9ca1a6;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.workspace-detail-delete-btn:hover {
+    opacity: 1;
+    color: #e01e5a;
+    background: rgba(224, 30, 90, 0.1);
+}
+
+.workspace-detail-item:hover .workspace-detail-delete-btn {
+    opacity: 0.8;
+}
+
+@media (max-width: 767px) {
+    .workspace-detail-item {
+        padding: 14px 10px;
+        min-height: 65px;
+    }
+    
+    .workspace-detail-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+}

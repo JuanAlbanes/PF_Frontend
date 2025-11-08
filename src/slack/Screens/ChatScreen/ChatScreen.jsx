@@ -1,0 +1,204 @@
+import { useContext, useEffect, useState } from "react"
+import { useParams, useNavigate } from "react-router"
+import { MessagesContext } from "../../Context/MessagesContext"
+import { WorkspaceContext } from "../../Context/WorkspaceContext"
+import ChatHeader from "../../Components/ChatHeader/ChatHeader"
+import Chat from "../../Components/Chat/Chat"
+import NewMessageForm from "../../Components/NewMessageForm/NewMessageForm"
+import WorkspaceList from "../../Components/WorkspaceList/WorkspaceList"
+import ChannelList from "../../Components/ChannelList/ChannelList"
+import LoaderSpinner from "../../Components/LoaderSpinner/LoaderSpinner"
+import SlackLayout from "../../Components/Layout/SlackLayout"
+import "./ChatScreen.css"
+
+export default function ChatScreen() {
+    const { workspace_id } = useParams()
+    const { loadMessages, isMessagesLoading, currentChannelId } = useContext(MessagesContext)
+    const { workspaces, loadWorkspaces } = useContext(WorkspaceContext)
+    const navigate = useNavigate()
+    const [activeTab, setActiveTab] = useState('workspaces')
+    const [error, setError] = useState(null)
+    const [workspaceName, setWorkspaceName] = useState(null)
+
+    const getWorkspaceName = (workspaceId) => {
+        if (!workspaceId || workspaces.length === 0) return null;
+        
+        const foundWorkspace = workspaces.find(ws => {
+            if (ws._id === workspaceId) return true;
+
+            if (ws.workspace && ws.workspace._id === workspaceId) return true;
+
+            if (ws.workspace_id === workspaceId) return true;
+            return false;
+        });
+
+        if (foundWorkspace) {
+            return  foundWorkspace.name || 
+                    foundWorkspace.workspace?.name || 
+                    foundWorkspace.workspace_name;
+        }
+        
+        return null;
+    };
+
+    const getCurrentWorkspace = () => {
+        if (!workspace_id || workspaces.length === 0) return null;
+        
+        const foundWorkspace = workspaces.find(ws => {
+            if (ws._id === workspace_id) return true;
+            if (ws.workspace && ws.workspace._id === workspace_id) return true;
+            if (ws.workspace_id === workspace_id) return true;
+            return false;
+        });
+
+        if (foundWorkspace) {
+            if (foundWorkspace.workspace && foundWorkspace.workspace._id === workspace_id) {
+                return foundWorkspace.workspace;
+            }
+            return foundWorkspace;
+        }
+        
+        return null;
+    };
+
+    useEffect(() => {
+        if (workspaces.length === 0 && loadWorkspaces) {
+            loadWorkspaces().catch(err => {
+                console.error('Error cargando workspaces:', err)
+                setError('Error al cargar los workspaces')
+            })
+        }
+    }, [workspaces.length, loadWorkspaces])
+
+    useEffect(() => {
+        if (workspace_id) {
+            const name = getWorkspaceName(workspace_id);
+            setWorkspaceName(name);
+        } else {
+            setWorkspaceName(null);
+        }
+    }, [workspace_id, workspaces])
+
+    useEffect(() => {
+        if (!workspace_id && activeTab === 'channels') {
+            setActiveTab('workspaces')
+        }
+    }, [workspace_id, activeTab])
+
+    const handleWorkspaceSelect = (workspace) => {
+        const workspaceId = workspace._id || workspace.workspace?._id
+        if (workspaceId) {
+            navigate(`/workspace/${workspaceId}`)
+            setActiveTab('channels')
+            setError(null)
+        } else {
+            console.error('Workspace sin ID:', workspace)
+        }
+    }
+
+    const handleChannelSelect = (channel) => {
+        setActiveTab('channels')
+        setError(null)
+    }
+
+    const currentWorkspace = getCurrentWorkspace();
+
+    const sidebarContent = (
+        <div className="chat-sidebar">
+            <div className="sidebar-tabs">
+                <button 
+                    className={`tab-button ${activeTab === 'workspaces' ? 'active' : ''}`}
+                    onClick={() => {
+                        setActiveTab('workspaces')
+                        setError(null)
+                    }}
+                >
+                    Workspaces
+                </button>
+                <button 
+                    className={`tab-button ${activeTab === 'channels' ? 'active' : ''}`}
+                    onClick={() => {
+                        if (workspace_id) {
+                            setActiveTab('channels')
+                            setError(null)
+                        }
+                    }}
+                    disabled={!workspace_id}
+                >
+                    Canales
+                </button>
+            </div>
+            
+            <div className="sidebar-content">
+                {error && (
+                    <div className="error-message">
+                        <p>{error}</p>
+                        <button onClick={() => setError(null)}>Cerrar</button>
+                    </div>
+                )}
+                
+                {activeTab === 'workspaces' ? (
+                    <WorkspaceList 
+                        currentWorkspaceId={workspace_id} 
+                        onWorkspaceSelect={handleWorkspaceSelect} 
+                    />
+                ) : (
+                    workspace_id ? (
+                        <ChannelList 
+                            key={workspace_id}
+                            workspaceId={workspace_id}
+                            workspaceName={workspaceName} 
+                            onChannelSelect={handleChannelSelect}
+                            onError={setError}
+                        />
+                    ) : (
+                        <div className="no-workspace-selected">
+                            <p>Selecciona un workspace primero</p>
+                        </div>
+                    )
+                )}
+            </div>
+        </div>
+    )
+
+    if (isMessagesLoading && currentChannelId) {
+        return (
+            <SlackLayout sidebarContent={sidebarContent}>
+                <div className="chat-screen">
+                    <ChatHeader workspace={currentWorkspace} />
+                    <LoaderSpinner variant="chat-area" text="Cargando mensajes..." />
+                </div>
+            </SlackLayout>
+        )
+    }
+
+    return (
+        <SlackLayout sidebarContent={sidebarContent}>
+            <div className="chat-screen">
+                <ChatHeader workspace={currentWorkspace} />
+                
+                {currentChannelId ? (
+                    <>
+                        <Chat />
+                        <NewMessageForm />
+                    </>
+                ) : (
+                    <div className="no-channel-selected">
+                        <div className="no-channel-content">
+                            <h3>Bienvenido a {workspaceName || 'Slack'}</h3>
+                            <p>Selecciona un canal para empezar a chatear</p>
+                            {!workspace_id && (
+                                <p>O selecciona un workspace primero</p>
+                            )}
+                            {error && (
+                                <div className="error-banner">
+                                    <p>Error: {error}</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </SlackLayout>
+    )
+}
